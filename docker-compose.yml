@@ -41,8 +41,6 @@ services:
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
       LOG_CHANNEL: ${LOG_CHANNEL:-stdout}
-    ports:
-      - '8000:8000'
     depends_on:
       db:
         condition: service_healthy
@@ -67,7 +65,7 @@ services:
         VITE_API_URL: ${VITE_API_URL}
     restart: unless-stopped
     ports:
-      - '8080:80'
+      - '8080:8080'
     depends_on:
       - backend
     networks:
@@ -91,7 +89,7 @@ services:
       - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     ports:
-      - '9090:9090'
+      - '127.0.0.1:9090:9090'
     depends_on:
       - backend
       - cadvisor
@@ -116,7 +114,7 @@ services:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
       - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - '3000:3000'
+      - '127.0.0.1:3000:3000'
     depends_on:
       - prometheus
     networks:
@@ -139,8 +137,6 @@ services:
       - /sys/fs/cgroup:/sys/fs/cgroup:ro
       - /var/lib/docker/:/var/lib/docker:ro
       - /dev/disk/:/dev/disk:ro
-    ports:
-      - '8081:8080'
     networks:
       - app-net
     logging:
@@ -161,8 +157,6 @@ services:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
       - /:/rootfs:ro
-    ports:
-      - '9100:9100'
     networks:
       - app-net
     logging:
