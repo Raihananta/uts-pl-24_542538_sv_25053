@@ -15,5 +15,6 @@ FROM dunglas/frankenphp:1-php8.3-alpine
 RUN install-php-extensions pcntl pdo_mysql
 WORKDIR /app
 COPY --from=vendor /app ./
+ENV LARAVEL_OCTANE=1
 EXPOSE 8000
-CMD sh -c 'php artisan migrate --force && php artisan octane:start --server=frankenphp --host=0.0.0.0 --port=8000 --admin-port=2019'
+CMD sh -c 'php artisan migrate --force && exec frankenphp run --config /app/Caddyfile'
