@@ -10,7 +10,7 @@ class NoteController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $notes = $request->user()->notes()->latest()->get();
+        $notes = $request->user()->notes()->with('tags')->latest()->get();
 
         return response()->json(['data' => $notes], 200);
     }
@@ -36,14 +36,14 @@ class NoteController extends Controller
 
     public function show(Request $request, string $id): JsonResponse
     {
-        $note = $request->user()->notes()->findOrFail($id);
+        $note = $request->user()->notes()->with('tags')->findOrFail($id);
 
         return response()->json(['data' => $note], 200);
     }
 
     public function update(Request $request, string $id): JsonResponse
     {
-        $note = $request->user()->notes()->findOrFail($id);
+        $note = $request->user()->notes()->with('tags')->findOrFail($id);
 
         $data = $request->validate([
             'title' => 'required|string|max:255',
