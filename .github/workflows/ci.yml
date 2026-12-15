@@ -86,7 +86,7 @@ jobs:
 
       - name: Smoke test dengan Docker Compose
         run: |
-          docker compose up -d --build
+          docker compose up -d --build db backend frontend
           code=000
           for i in $(seq 1 30); do
             code=$(curl -s -o /dev/null -w "%{http_code}" -H "Accept: application/json" http://localhost:8080/api/notes || true)
@@ -114,7 +114,7 @@ jobs:
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
-          password: ${{ secrets.GHCR_TOKEN }}
+          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Build dan push image backend
         uses: docker/build-push-action@v6

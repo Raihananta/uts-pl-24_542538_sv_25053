@@ -1,0 +1,59 @@
+name: Security Scan (Trivy)
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 2 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  trivy-fs-scan:
+    name: Trivy Filesystem Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Scan repository filesystem (CRITICAL & HIGH, fixable)
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          scan-type: 'fs'
+          scan-ref: '.'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+
+  trivy-image-scan:
+    name: Trivy Docker Image Scan
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build image backend untuk scan
+        run: docker build -t uts-kepl-backend:trivy ./backend
+
+      - name: Scan image backend
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          scan-type: 'image'
+          image-ref: 'uts-kepl-backend:trivy'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+
+      - name: Build image frontend untuk scan
+        run: docker build --build-arg VITE_API_URL=/api -t uts-kepl-frontend:trivy ./frontend
+
+      - name: Scan image frontend
+        uses: aquasecurity/trivy-action@v0.35.0
+        with:
+          scan-type: 'image'
+          image-ref: 'uts-kepl-frontend:trivy'
+          format: 'table'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
