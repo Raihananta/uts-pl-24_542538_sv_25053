@@ -1,0 +1,21 @@
+{
+	auto_https disable_redirects
+	admin localhost:2019
+
+	frankenphp {
+		worker {
+			file /app/public/frankenphp-worker.php
+		}
+	}
+}
+
+http://:8000 {
+	root * /app/public
+	encode zstd br gzip
+
+	php_server {
+		index frankenphp-worker.php
+		try_files {path} frankenphp-worker.php
+		resolve_root_symlink
+	}
+}
