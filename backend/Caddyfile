@@ -1,6 +1,7 @@
 {
 	auto_https disable_redirects
 	admin localhost:2019
+	metrics
 
 	frankenphp {
 		worker {
@@ -18,4 +19,8 @@ http://:8000 {
 		try_files {path} frankenphp-worker.php
 		resolve_root_symlink
 	}
+}
+
+http://:9180 {
+	metrics /metrics
 }
