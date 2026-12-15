@@ -1,0 +1,23 @@
+groups:
+  - name: service-availability-alerts
+    rules:
+      - alert: BackendServiceDown
+        expr: up{job="backend"} == 0
+        for: 30s
+        labels:
+          severity: critical
+          service: backend
+        annotations:
+          summary: "Layanan backend tidak aktif (DOWN)"
+          description: "Target {{ $labels.job }} ({{ $labels.instance }}) gagal di-scrape selama lebih dari 30 detik."
+          first_action: "Tindakan pertama: jalankan 'docker compose ps' untuk memeriksa status container dan healthcheck, lalu periksa log terbaru melalui 'docker compose logs --tail=50 backend' dan cek endpoint 'http://localhost:8000/health'."
+
+      - alert: MonitoringTargetDown
+        expr: up{job!="backend"} == 0
+        for: 30s
+        labels:
+          severity: warning
+        annotations:
+          summary: "Target pemantauan {{ $labels.job }} tidak aktif (DOWN)"
+          description: "Target {{ $labels.job }} ({{ $labels.instance }}) tidak merespons scrape Prometheus selama lebih dari 30 detik."
+          first_action: "Tindakan pertama: jalankan 'docker compose ps' untuk mengecek status layanan, periksa log melalui 'docker compose logs --tail=50 {{ $labels.job }}', lalu nyalakan kembali container yang berhenti."
