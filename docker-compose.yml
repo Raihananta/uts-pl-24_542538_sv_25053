@@ -16,6 +16,11 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
 
   backend:
     build: ./backend
@@ -35,7 +40,7 @@ services:
       SESSION_DRIVER: file
       CACHE_STORE: file
       QUEUE_CONNECTION: sync
-      LOG_CHANNEL: stderr
+      LOG_CHANNEL: ${LOG_CHANNEL:-stdout}
     ports:
       - '8000:8000'
     depends_on:
@@ -43,6 +48,17 @@ services:
         condition: service_healthy
     networks:
       - app-net
+    healthcheck:
+      test: ['CMD', 'php', '-r', 'exit(@file_get_contents("http://127.0.0.1:8000/health", false, stream_context_create(["http" => ["timeout" => 3]])) === false ? 1 : 0);']
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
 
   frontend:
     build:
@@ -56,6 +72,11 @@ services:
       - backend
     networks:
       - app-net
+    logging:
+      driver: json-file
+      options:
+        max-size: '10m'
+        max-file: '3'
 
 networks:
   app-net:
