@@ -1,0 +1,282 @@
+openapi: 3.0.3
+info:
+  title: Aplikasi Catatan API — Fitur Tag Catatan
+  version: 1.1.0
+  description: >
+    Kontrak REST API untuk fitur Tag Catatan (note_tags) dengan batas maksimal
+    3 tag per catatan. Semua endpoint dilindungi autentikasi Laravel Sanctum
+    (Bearer token) dan mengembalikan JSON.
+
+servers:
+  - url: http://localhost:8000
+    description: Backend Laravel (Docker Compose / lokal)
+  - url: http://localhost:8080
+    description: Frontend Nginx reverse proxy (/api/*)
+
+security:
+  - bearerAuth: []
+
+paths:
+  /api/notes:
+    get:
+      summary: Ambil daftar catatan milik pengguna login beserta tag-nya
+      operationId: listNotesWithTags
+      tags:
+        - Notes
+      responses:
+        '200':
+          description: Daftar catatan beserta array tags berhasil diambil
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [data]
+                properties:
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/NoteWithTags'
+              example:
+                data:
+                  - id: 1
+                    user_id: 1
+                    title: Catatan KEPL
+                    content: Ringkasan materi TDD dan OpenAPI
+                    created_at: '2026-12-16T01:00:00.000000Z'
+                    updated_at: '2026-12-16T01:00:00.000000Z'
+                    tags:
+                      - id: 10
+                        note_id: 1
+                        name: kuliah
+                        created_at: '2026-12-16T01:05:00.000000Z'
+                        updated_at: '2026-12-16T01:05:00.000000Z'
+                      - id: 11
+                        note_id: 1
+                        name: penting
+                        created_at: '2026-12-16T01:06:00.000000Z'
+                        updated_at: '2026-12-16T01:06:00.000000Z'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+
+  /api/notes/{note}/tags:
+    post:
+      summary: Tambahkan tag baru ke sebuah catatan (maksimal 3 tag per catatan)
+      operationId: createNoteTag
+      tags:
+        - Note Tags
+      parameters:
+        - name: note
+          in: path
+          required: true
+          description: ID catatan milik pengguna yang sedang login
+          schema:
+            type: integer
+            example: 1
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateTagRequest'
+            example:
+              name: kuliah
+      responses:
+        '201':
+          description: Tag berhasil ditambahkan ke catatan
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [message, data]
+                properties:
+                  message:
+                    type: string
+                    example: Tag ditambahkan
+                  data:
+                    $ref: '#/components/schemas/NoteTag'
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+        '422':
+          description: >
+            Validasi gagal: nama tag kosong/terlalu panjang (>30 karakter),
+            duplikat pada catatan yang sama, atau jumlah tag sudah mencapai
+            batas maksimal 3.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ValidationError'
+              examples:
+                maxTagsExceeded:
+                  summary: Menambahkan tag ke-4 pada catatan yang sama
+                  value:
+                    message: Setiap catatan maksimal memiliki 3 tag.
+                    errors:
+                      name:
+                        - Setiap catatan maksimal memiliki 3 tag.
+                duplicateTag:
+                  summary: Tag duplikat pada catatan yang sama
+                  value:
+                    message: Tag sudah ada pada catatan ini.
+                    errors:
+                      name:
+                        - Tag sudah ada pada catatan ini.
+                invalidName:
+                  summary: Nama tag kosong atau melebihi 30 karakter
+                  value:
+                    message: The name field is required.
+                    errors:
+                      name:
+                        - The name field is required.
+
+  /api/notes/{note}/tags/{tag}:
+    delete:
+      summary: Hapus tag dari sebuah catatan
+      operationId: deleteNoteTag
+      tags:
+        - Note Tags
+      parameters:
+        - name: note
+          in: path
+          required: true
+          description: ID catatan milik pengguna yang sedang login
+          schema:
+            type: integer
+            example: 1
+        - name: tag
+          in: path
+          required: true
+          description: ID tag yang terhubung dengan catatan tersebut
+          schema:
+            type: integer
+            example: 10
+      responses:
+        '204':
+          description: Tag berhasil dihapus (tanpa response body)
+        '401':
+          $ref: '#/components/responses/UnauthorizedError'
+        '403':
+          $ref: '#/components/responses/ForbiddenError'
+        '404':
+          $ref: '#/components/responses/NotFoundError'
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: Sanctum Token
+
+  schemas:
+    NoteTag:
+      type: object
+      required: [id, note_id, name, created_at, updated_at]
+      properties:
+        id:
+          type: integer
+          example: 10
+        note_id:
+          type: integer
+          example: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          example: kuliah
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    NoteWithTags:
+      type: object
+      required: [id, user_id, title, content, created_at, updated_at, tags]
+      properties:
+        id:
+          type: integer
+          example: 1
+        user_id:
+          type: integer
+          example: 1
+        title:
+          type: string
+          example: Catatan KEPL
+        content:
+          type: string
+          nullable: true
+          example: Ringkasan materi TDD dan OpenAPI
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+        tags:
+          type: array
+          maxItems: 3
+          items:
+            $ref: '#/components/schemas/NoteTag'
+
+    CreateTagRequest:
+      type: object
+      required: [name]
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 30
+          description: Nama tag (otomatis di-trim dan diubah ke huruf kecil oleh server)
+          example: kuliah
+
+    ErrorMessage:
+      type: object
+      required: [message]
+      properties:
+        message:
+          type: string
+
+    ValidationError:
+      type: object
+      required: [message, errors]
+      properties:
+        message:
+          type: string
+        errors:
+          type: object
+          additionalProperties:
+            type: array
+            items:
+              type: string
+
+  responses:
+    UnauthorizedError:
+      description: Token autentikasi tidak ada atau tidak valid
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            message: Unauthenticated.
+
+    ForbiddenError:
+      description: Pengguna tidak berhak mengakses catatan milik pengguna lain
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            message: Anda tidak memiliki akses ke catatan ini.
+
+    NotFoundError:
+      description: Catatan atau tag tidak ditemukan (atau tag bukan milik catatan tersebut)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorMessage'
+          example:
+            message: Data tidak ditemukan.
